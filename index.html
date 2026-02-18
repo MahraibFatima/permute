@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="./style.css">
+</head>
+<body>
+    <div class="code-container">
+        <div class="code-line base-case" id="line1">if (help.size() == nums.size()) /* base case */</div>
+        <div class="code-line indent-1 base-case" id="line2">    p.push_back(help);</div>
+        <div class="code-line recursive-case" id="line3">else /* recursive case */</div>
+        <div class="code-line indent-1 recursive-case" id="line4">    for (int i = 0; i &lt; nums.size(); ++i)</div>
+        <div class="code-line indent-2 recursive-case" id="line5">        if (!mark[i]) {</div>
+        <div class="code-line indent-2 recursive-case" id="line6">            mark[i] = true;</div>
+        <div class="code-line indent-2 recursive-case" id="line7">            help.push_back(nums[i]);</div>
+        <div class="code-line indent-2 recursive-case" id="line8">            helper(nums, p, help, mark);</div>
+        <div class="code-line indent-2 recursive-case" id="line9">            help.pop_back();</div>
+        <div class="code-line indent-2 recursive-case" id="line10">            mark[i] = false;</div>
+        <div class="code-line indent-2 recursive-case" id="line11">        }</div>
+    </div>
+
+    <div class="input-section">
+        <h3 style="color: #ffd700; margin-top: 0;">Enter Array</h3>
+        <div class="input-group">
+            <input type="text" id="arrayInput" placeholder="Enter numbers separated by commas (e.g., 1,2,3 or a,b,c)" value="1,2,3">
+            <button class="primary" id="generateBtn">Generate Permutations</button>
+        </div>
+        <div class="example-buttons">
+            <button class="example-btn" data-example="1,2,3">1,2,3</button>
+            <button class="example-btn" data-example="a,b,c">a,b,c</button>
+            <button class="example-btn" data-example="1,2,3,4">1,2,3,4</button>
+            <button class="example-btn" data-example="red,green,blue">colors</button>
+            <button class="example-btn" data-example="1">single</button>
+            <button class="example-btn" data-example="1,1,2">with duplicates</button>
+        </div>
+        <div class="validation-message" id="validationMessage"></div>
+    </div>
+
+    <div class="visualization" id="visualization" style="display: none;">
+        <div class="stats-container">
+            <div class="stat-box">
+                <div class="stat-label">Total Steps</div>
+                <div class="stat-value" id="totalSteps">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Permutations Found</div>
+                <div class="stat-value" id="permCount">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Current Depth</div>
+                <div class="stat-value" id="currentDepth">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Expected Permutations</div>
+                <div class="stat-value" id="expectedPerms">0</div>
+            </div>
+        </div>
+
+        <div class="stack-frame">
+            <div class="frame-header">Call Stack - Current State</div>
+            <div id="stack-frames"></div>
+        </div>
+        
+        <div class="stack-frame">
+            <div class="frame-header">Input Array</div>
+            <div class="array-display" id="input-array"></div>
+        </div>
+        
+        <div class="stack-frame">
+            <div class="frame-header">Found Permutations (<span id="permutationCount">0</span>)</div>
+            <div class="permutation-result" id="permutations"></div>
+        </div>
+        
+        <div class="status" id="status">Ready to visualize</div>
+        
+        <div class="speed-control">
+            <label>Animation Speed:</label>
+            <select id="speedSelect">
+                <option value="500">Slow</option>
+                <option value="300" selected>Medium</option>
+                <option value="100">Fast</option>
+                <option value="0">Instant</option>
+            </select>
+        </div>
+        
+        <div class="controls">
+            <button id="prevBtn" disabled>← Previous</button>
+            <button id="nextBtn" disabled>Next →</button>
+            <button id="playBtn" disabled>▶ Play</button>
+            <button id="pauseBtn" disabled style="display: none;">⏸ Pause</button>
+            <button id="resetBtn" disabled>↺ Reset</button>
+            <div class="slider-container">
+                <input type="range" id="stepSlider" min="0" max="0" value="0" style="width: 100%;">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PermutationVisualizer {
+            constructor(nums) {
+                this.nums = nums;
+                this.hasDuplicates = new Set(nums).size !== nums.length;
+                this.states = [];
+                this.currentStep = 0;
+                this.permutations = [];
+                this.recordStates();
+            }
+
+            recordStates() {
+                this.states = [];
+                this.permutations = [];
+                const p = [];
+                const help = [];
+                const mark = new Array(this.nums.length).fill(false);
+                this.recordState('Start', help, mark, p, -1);
+                this.helper(this.nums, p, help, mark, 0);
+                this.states.push({
+                    line: -1,
+                    description: 'Complete! All permutations found.',
+                    help: [...help],
+                    mark: [...mark],
+                    permutations: [...p],
+                    currentIndex: -1
+                });
+            }
+
+            recordState(description, help, mark, permutations, line, currentIndex = -1) {
+                this.states.push({
+                    line: line,
+                    description: description,
+                    help: [...help],
+                    mark: [...mark],
+                    permutations: permutations.map(p => [...p]),
+                    currentIndex: currentIndex
+                });
+            }
+
+            helper(nums, p, help, mark, depth) {
+                if (help.length === nums.length) {
+                    this.recordState('Base case reached - found complete permutation', help, mark, p, 1);
+                    p.push([...help]);
+                    this.recordState(`Added permutation [${help.join(', ')}] to results`, help, mark, p, 2);
+                    return;
+                }
+
+                for (let i = 0; i < nums.length; ++i) {
+                    this.recordState(`Loop: checking index ${i} (value: ${nums[i]})`, help, mark, p, 4, i);
+                    
+                    if (!mark[i]) {
+                        this.recordState(`Index ${i} is available, choosing it...`, help, mark, p, 5, i);
+                        
+                        mark[i] = true;
+                        this.recordState(`Marked index ${i} as used`, help, mark, p, 6, i);
+                        
+                        help.push(nums[i]);
+                        this.recordState(`Added ${nums[i]} to current permutation: [${help.join(', ')}]`, help, mark, p, 7, i);
+                        
+                        this.helper(nums, p, help, mark, depth + 1);
+                        
+                        this.recordState(`Backtracking: returning to try other possibilities`, help, mark, p, 8, i);
+                        
+                        help.pop();
+                        this.recordState(`Removed ${nums[i]} from permutation: [${help.join(', ')}]`, help, mark, p, 9, i);
+                        
+                        mark[i] = false;
+                        this.recordState(`Unmarked index ${i}`, help, mark, p, 10, i);
+                    } else {
+                        this.recordState(`Index ${i} is already marked, skipping...`, help, mark, p, 5, i);
+                    }
+                }
+                
+                if (depth > 0) {
+                    this.recordState(`Returning from recursion level ${depth}`, help, mark, p, 8);
+                }
+            }
+
+            getCurrentState() {
+                return this.states[this.currentStep];
+            }
+
+            nextStep() {
+                if (this.currentStep < this.states.length - 1) {
+                    this.currentStep++;
+                    return true;
+                }
+                return false;
+            }
+
+            prevStep() {
+                if (this.currentStep > 0) {
+                    this.currentStep--;
+                    return true;
+                }
+                return false;
+            }
+
+            goToStep(step) {
+                if (step >= 0 && step < this.states.length) {
+                    this.currentStep = step;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        // Validation function
+        function validateArray(input) {
+            if (!input || input.trim() === '') {
+                return { valid: false, message: 'Please enter an array', type: 'error' };
+            }
+
+            const elements = input.split(',').map(e => e.trim()).filter(e => e !== '');
+            
+            if (elements.length === 0) {
+                return { valid: false, message: 'Array cannot be empty', type: 'error' };
+            }
+
+            if (elements.length > 6) {
+                return { 
+                    valid: false, 
+                    message: 'Array too large! Maximum 6 elements recommended for visualization (would generate ' + 
+                            factorial(elements.length) + ' permutations)', 
+                    type: 'warning' 
+                };
+            }
+
+            // Check for duplicates
+            const uniqueElements = new Set(elements);
+            if (uniqueElements.size !== elements.length) {
+                return { 
+                    valid: true, 
+                    message: '⚠️ Array contains duplicate elements. This will generate fewer unique permutations.', 
+                    type: 'warning',
+                    elements: elements 
+                };
+            }
+
+            return { valid: true, message: '✓ Valid array', type: 'success', elements: elements };
+        }
+
+        function factorial(n) {
+            if (n <= 1) return 1;
+            return n * factorial(n - 1);
+        }
+
+        // DOM elements
+        const arrayInput = document.getElementById('arrayInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const validationMessage = document.getElementById('validationMessage');
+        const visualization = document.getElementById('visualization');
+        const exampleBtns = document.querySelectorAll('.example-btn');
+        
+        // Initialize visualizer
+        let visualizer = null;
+        
+        // Event listeners for example buttons
+        exampleBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                arrayInput.value = btn.dataset.example;
+                validateAndGenerate();
+            });
+        });
+
+        // Generate button click
+        generateBtn.addEventListener('click', validateAndGenerate);
+
+        // Enter key in input
+        arrayInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                validateAndGenerate();
+            }
+        });
+
+        function validateAndGenerate() {
+            const validation = validateArray(arrayInput.value);
+            
+            if (validation.type === 'error') {
+                validationMessage.className = 'validation-message error';
+                validationMessage.textContent = validation.message;
+                visualization.style.display = 'none';
+                return;
+            }
+            
+            if (validation.type === 'warning') {
+                validationMessage.className = 'validation-message warning';
+                validationMessage.textContent = validation.message;
+            } else {
+                validationMessage.className = 'validation-message success';
+                validationMessage.textContent = validation.message;
+            }
+            
+            // Create new visualizer
+            visualizer = new PermutationVisualizer(validation.elements);
+            
+            // Show visualization section
+            visualization.style.display = 'block';
+            
+            // Update stats
+            document.getElementById('totalSteps').textContent = visualizer.states.length;
+            document.getElementById('expectedPerms').textContent = 
+                visualizer.hasDuplicates ? 'varies' : factorial(validation.elements.length);
+            
+            // Enable controls
+            document.getElementById('prevBtn').disabled = true;
+            document.getElementById('nextBtn').disabled = false;
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('resetBtn').disabled = false;
+            
+            // Update slider
+            const stepSlider = document.getElementById('stepSlider');
+            stepSlider.max = visualizer.states.length - 1;
+            stepSlider.value = 0;
+            
+            // Render initial state
+            renderState();
+        }
+
+        // Rendering function
+        function renderState() {
+            if (!visualizer) return;
+            
+            const state = visualizer.getCurrentState();
+            const lines = document.querySelectorAll('.code-line');
+            const stackFramesDiv = document.getElementById('stack-frames');
+            const inputArrayDiv = document.getElementById('input-array');
+            const permutationsDiv = document.getElementById('permutations');
+            const statusDiv = document.getElementById('status');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const playBtn = document.getElementById('playBtn');
+            const stepSlider = document.getElementById('stepSlider');
+            
+            // Highlight current line
+            lines.forEach(line => line.classList.remove('current'));
+            if (state.line >= 1 && state.line <= 11) {
+                document.getElementById(`line${state.line}`).classList.add('current');
+            }
+            
+            // Update stats
+            document.getElementById('currentDepth').textContent = state.help.length;
+            document.getElementById('permCount').textContent = state.permutations.length;
+            document.getElementById('permutationCount').textContent = state.permutations.length;
+            
+            // Render input array
+            inputArrayDiv.innerHTML = '';
+            visualizer.nums.forEach((num, index) => {
+                const item = document.createElement('div');
+                item.className = `array-item ${state.mark[index] ? 'marked' : ''} ${index === state.currentIndex ? 'current' : ''}`;
+                item.textContent = num;
+                
+                const badge = document.createElement('span');
+                badge.className = 'index-badge';
+                badge.textContent = index;
+                item.appendChild(badge);
+                
+                inputArrayDiv.appendChild(item);
+            });
+            
+            // Render permutations found
+            permutationsDiv.innerHTML = '';
+            if (state.permutations.length === 0) {
+                permutationsDiv.innerHTML = '<div style="color: #888;">No permutations found yet</div>';
+            } else {
+                state.permutations.forEach((perm, index) => {
+                    const permItem = document.createElement('span');
+                    permItem.className = 'permutation-item';
+                    if (index === state.permutations.length - 1 && state.line === 2) {
+                        permItem.classList.add('new');
+                    }
+                    permItem.textContent = `[${perm.join(', ')}]`;
+                    permutationsDiv.appendChild(permItem);
+                });
+            }
+            
+            // Render stack frame
+            stackFramesDiv.innerHTML = '';
+            const currentFrame = document.createElement('div');
+            currentFrame.className = 'stack-frame';
+            
+            let markStatus = state.mark.map((m, i) => 
+                `${visualizer.nums[i]}: ${m ? 'used' : 'available'}`
+            ).join(', ');
+            
+            currentFrame.innerHTML = `
+                <div class="frame-header">Current Frame</div>
+                <div class="variable">help = <span class="variable-value">[${state.help.join(', ') || 'empty'}]</span></div>
+                <div class="variable">help.size() = <span class="variable-value">${state.help.length}</span></div>
+                <div class="variable">nums.size() = <span class="variable-value">${visualizer.nums.length}</span></div>
+                <div class="variable">mark status = <span class="variable-value">${markStatus}</span></div>
+            `;
+            stackFramesDiv.appendChild(currentFrame);
+            
+            // Update status
+            statusDiv.textContent = `Step ${visualizer.currentStep + 1}/${visualizer.states.length} - ${state.description}`;
+            
+            // Update slider
+            stepSlider.max = visualizer.states.length - 1;
+            stepSlider.value = visualizer.currentStep;
+            
+            // Update buttons
+            prevBtn.disabled = visualizer.currentStep === 0;
+            nextBtn.disabled = visualizer.currentStep === visualizer.states.length - 1;
+            resetBtn.disabled = visualizer.currentStep === 0;
+        }
+
+        // Event listeners
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (visualizer) {
+                visualizer.prevStep();
+                renderState();
+            }
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (visualizer) {
+                visualizer.nextStep();
+                renderState();
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if (visualizer) {
+                visualizer.goToStep(0);
+                renderState();
+            }
+        });
+
+        document.getElementById('stepSlider').addEventListener('input', (e) => {
+            if (visualizer) {
+                visualizer.goToStep(parseInt(e.target.value));
+                renderState();
+            }
+        });
+
+        // Play/Pause functionality
+        let playInterval = null;
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+
+        playBtn.addEventListener('click', () => {
+            if (!visualizer) return;
+            
+            playBtn.style.display = 'none';
+            playBtn.disabled = true;
+            pauseBtn.style.display = 'inline-block';
+            pauseBtn.disabled = false;
+            
+            const speed = parseInt(document.getElementById('speedSelect').value);
+            
+            if (speed === 0) {
+                // Instant mode - go to end
+                visualizer.goToStep(visualizer.states.length - 1);
+                renderState();
+                playBtn.style.display = 'inline-block';
+                playBtn.disabled = false;
+                pauseBtn.style.display = 'none';
+                pauseBtn.disabled = true;
+            } else {
+                playInterval = setInterval(() => {
+                    if (visualizer.currentStep === visualizer.states.length - 1) {
+                        clearInterval(playInterval);
+                        playBtn.style.display = 'inline-block';
+                        playBtn.disabled = false;
+                        pauseBtn.style.display = 'none';
+                        pauseBtn.disabled = true;
+                    } else {
+                        visualizer.nextStep();
+                        renderState();
+                    }
+                }, speed);
+            }
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            clearInterval(playInterval);
+            playBtn.style.display = 'inline-block';
+            playBtn.disabled = false;
+            pauseBtn.style.display = 'none';
+            pauseBtn.disabled = true;
+        });
+
+        // Speed control
+        document.getElementById('speedSelect').addEventListener('change', () => {
+            if (playInterval) {
+                clearInterval(playInterval);
+                playBtn.click(); // Restart with new speed
+            }
+        });
+
+        // Initial validation
+        validateAndGenerate();
+    </script>
+</body>
+</html>
