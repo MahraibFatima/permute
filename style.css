@@ -3,6 +3,7 @@ body {
   max-width: 900px;
   margin: 0 auto;
   padding: 20px;
+  padding-bottom: 80px;
   background: #1e1e1e;
   color: #d4d4d4;
 }
@@ -357,4 +358,28 @@ select {
   padding: 5px;
   border-radius: 4px;
   font-family: "Courier New", monospace;
+}
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 20px;
+  background: #1e1e1e;
+  border-top: 1px solid #404040;
+  text-align: center;
+  color: #888;
+  font-size: 13px;
+  z-index: 100;
+}
+
+footer a {
+  color: #0ff;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+footer a:hover {
+  color: #0ff;
+  text-decoration: underline;
 }
